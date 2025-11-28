@@ -1,0 +1,11 @@
+langchain
+langgraph
+dspy-ai
+ollama
+scikit-learn
+numpy
+sqlite-utils
+python-dotenv
+streamlit
+pandas
+

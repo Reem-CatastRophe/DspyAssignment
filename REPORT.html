@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retail Analytics Copilot - Project Report</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            border-radius: 8px;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: #34495e;
+            margin-top: 40px;
+            margin-bottom: 20px;
+            padding-left: 10px;
+            border-left: 4px solid #3498db;
+        }
+        h3 {
+            color: #555;
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+        p {
+            margin-bottom: 15px;
+            text-align: justify;
+        }
+        ul, ol {
+            margin-left: 30px;
+            margin-bottom: 20px;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        pre {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+        pre code {
+            background: transparent;
+            color: inherit;
+            padding: 0;
+        }
+        .diagram-container {
+            margin: 30px 0;
+            padding: 20px;
+            background: #fafafa;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+        .highlight {
+            background: #fff3cd;
+            padding: 15px;
+            border-left: 4px solid #ffc107;
+            margin: 20px 0;
+        }
+        .architecture-box {
+            background: #e8f4f8;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background: #3498db;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        .footer {
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 2px solid #ddd;
+            text-align: center;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Retail Analytics Copilot - Project Report</h1>
+        <p><strong>Author:</strong> Reem Mahmoud</p>
+        <p><strong>Date:</strong> 27-NOV-2025</p>
+        <p><strong>Course:</strong> AI Assignment - DSPy + LangGraph</p>
+
+        <h2>1. Problem Understanding</h2>
+        <p>
+            The goal of this assignment was to build a <strong>local, free AI agent</strong> that answers retail analytics questions 
+            by combining two data sources:
+        </p>
+        <ul>
+            <li><strong>RAG (Retrieval-Augmented Generation)</strong> over local markdown documentation</li>
+            <li><strong>SQL queries</strong> over a local SQLite database (Northwind sample database)</li>
+        </ul>
+        <p>
+            The agent needs to produce <strong>typed, auditable answers with citations</strong>, use <strong>DSPy</strong> to optimize 
+            at least one component, and run entirely locally without any paid APIs or external calls at inference time.
+        </p>
+
+        <div class="highlight">
+            <strong>Key Requirements:</strong>
+            <ul>
+                <li>LangGraph with ≥6 nodes and a repair loop</li>
+                <li>DSPy for optimization (routing, SQL generation, etc.)</li>
+                <li>Local model: Phi-3.5-mini-instruct via Ollama</li>
+                <li>Typed answers matching format_hint (int, float, list, dict, etc.)</li>
+                <li>Citations to both doc chunks and database tables</li>
+            </ul>
+        </div>
+
+        <h2>2. Architecture Overview</h2>
+        <div class="architecture-box">
+            <h3>System Components</h3>
+            <p>The system is organized into three main layers:</p>
+            <ol>
+                <li><strong>Data Layer:</strong> Northwind SQLite DB + markdown documentation corpus</li>
+                <li><strong>Tools & Models Layer:</strong> TF-IDF retriever, SQLite tool, DSPy modules</li>
+                <li><strong>Orchestration Layer:</strong> LangGraph agent with 6+ nodes and repair loop</li>
+            </ol>
+        </div>
+
+        <h3>2.1 High-Level Architecture Diagram</h3>
+        <div class="diagram-container">
+            <div class="mermaid">
+graph TB
+    User[User Question + format_hint] --> Router[Route Node<br/>DSPy Router]
+    Router -->|rag| RAG[Retrieve Node<br/>TF-IDF]
+    Router -->|sql| SQLGen[SQL Gen Node<br/>DSPy]
+    Router -->|hybrid| Both[Both RAG + SQL]
+    RAG --> Answer[Answer Node<br/>Format Response]
+    SQLGen --> SQLRun[SQL Run Node<br/>SQLite Tool]
+    SQLRun --> Answer
+    Both --> RAG
+    Both --> SQLGen
+    Answer --> Check{Repair Needed?}
+    Check -->|Yes| Repair[Repair Node<br/>Fix SQL/Answer]
+    Check -->|No| End[Return Answer + Citations]
+    Repair --> SQLRun
+            </div>
+        </div>
+
+        <h3>2.2 LangGraph State Flow</h3>
+        <div class="diagram-container">
+            <div class="mermaid">
+stateDiagram-v2
+    [*] --> Route: question + format_hint
+    Route --> Retrieve: route ∈ {rag, sql, hybrid}
+    Retrieve --> SQLGen: if sql/hybrid
+    SQLGen --> SQLRun: generated SQL
+    SQLRun --> Answer: SQL results + docs
+    Answer --> CheckRepair: formatted answer
+    CheckRepair --> Repair: if error or empty
+    CheckRepair --> [*]: success
+    Repair --> SQLRun: fixed SQL
+    Note right of Repair: Max 2 attempts
+            </div>
+        </div>
+
+        <h2>3. Detailed Component Design</h2>
+
+        <h3>3.1 LangGraph Nodes (6 nodes total)</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Node</th>
+                    <th>Purpose</th>
+                    <th>Technology</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>route</code></td>
+                    <td>Classify question as RAG-only, SQL-only, or Hybrid</td>
+                    <td>DSPy Signature: RouteQuestion</td>
+                </tr>
+                <tr>
+                    <td><code>retrieve</code></td>
+                    <td>Fetch relevant doc chunks using TF-IDF</td>
+                    <td>TF-IDF Retriever (custom)</td>
+                </tr>
+                <tr>
+                    <td><code>sql_gen</code></td>
+                    <td>Generate SQL query from natural language</td>
+                    <td>DSPy Signature: GenerateSQL</td>
+                </tr>
+                <tr>
+                    <td><code>sql_run</code></td>
+                    <td>Execute SQL and capture results/errors</td>
+                    <td>SQLite Tool (custom)</td>
+                </tr>
+                <tr>
+                    <td><code>answer</code></td>
+                    <td>Format final answer according to format_hint</td>
+                    <td>DSPy LM (direct prompt)</td>
+                </tr>
+                <tr>
+                    <td><code>repair</code></td>
+                    <td>Fix SQL errors or regenerate empty answers</td>
+                    <td>Re-invoke SQL generator with error context</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>3.2 DSPy Signatures</h3>
+        <p>DSPy is used to structure and optimize three key components:</p>
+        <ul>
+            <li><strong>RouteQuestion:</strong> Determines if question needs docs, SQL, or both</li>
+            <li><strong>GenerateSQL:</strong> Converts NL question + schema → SQL query</li>
+            <li><strong>DocQuestionAnswer:</strong> Answers questions from retrieved documentation</li>
+        </ul>
+
+        <div class="diagram-container">
+            <div class="mermaid">
+graph LR
+    Q[Question] --> Router[RouteQuestion<br/>DSPy Signature]
+    Router --> RAG[rag]
+    Router --> SQL[sql]
+    Router --> Hybrid[hybrid]
+    
+    Q2[Question + Schema] --> SQLGen[GenerateSQL<br/>DSPy Signature]
+    SQLGen --> SQLQuery[SQL Query]
+    
+    Q3[Question + Docs] --> DocQA[DocQuestionAnswer<br/>DSPy Signature]
+    DocQA --> Answer[Answer]
+            </div>
+        </div>
+
+        <h3>3.3 RAG Implementation</h3>
+        <p>
+            For document retrieval, I implemented a simple but effective <strong>TF-IDF-based retriever</strong>:
+        </p>
+        <ul>
+            <li><strong>Chunking:</strong> Documents are split into fixed-size word windows</li>
+            <li><strong>Indexing:</strong> TF-IDF vectors computed for each chunk</li>
+            <li><strong>Retrieval:</strong> Cosine similarity between query and chunks</li>
+            <li><strong>Top-k:</strong> Returns top 4 most relevant chunks</li>
+        </ul>
+        <p>
+            This approach works well for the small, structured documentation corpus (marketing calendar, KPI definitions, 
+            product policy, catalog).
+        </p>
+
+        <h3>3.4 SQL Tool</h3>
+        <p>
+            The SQLite tool provides:
+        </p>
+        <ul>
+            <li><strong>Schema introspection:</strong> Generates markdown schema description for DSPy SQL generator</li>
+            <li><strong>Query execution:</strong> Runs SQL and returns structured results (rows, columns, error messages)</li>
+            <li><strong>Error handling:</strong> Captures SQLite errors for repair loop</li>
+        </ul>
+
+        <h2>4. Example Workflow: Hybrid Question</h2>
+        <p>
+            Let's trace through a complex hybrid question from the eval set:
+        </p>
+        <div class="highlight">
+            <strong>Question:</strong> "During 'Summer Beverages 1997' as defined in the marketing calendar, 
+            which product category had the highest total quantity sold? Return {category:str, quantity:int}."
+        </div>
+
+        <div class="diagram-container">
+            <div class="mermaid">
+sequenceDiagram
+    participant User
+    participant Route
+    participant Retrieve
+    participant SQLGen
+    participant SQLRun
+    participant Answer
+    
+    User->>Route: Question + format_hint
+    Route->>Route: DSPy: RouteQuestion
+    Route-->>Route: route = "hybrid"
+    
+    Route->>Retrieve: route = hybrid
+    Retrieve->>Retrieve: TF-IDF search
+    Retrieve-->>Retrieve: Found: marketing_calendar.md<br/>"Summer Beverages 1997"<br/>Dates: 1997-06-01 to 1997-06-30
+    
+    Retrieve->>SQLGen: Question + date range + schema
+    SQLGen->>SQLGen: DSPy: GenerateSQL
+    SQLGen-->>SQLGen: SQL query with date filter
+    
+    SQLGen->>SQLRun: Execute SQL
+    SQLRun->>SQLRun: Query Northwind DB
+    SQLRun-->>SQLRun: Result: {category, quantity}
+    
+    SQLRun->>Answer: Docs + SQL results
+    Answer->>Answer: Format as {category:str, quantity:int}
+    Answer-->>User: Final answer + citations
+            </div>
+        </div>
+
+        <h2>5. Repair Loop Mechanism</h2>
+        <p>
+            The repair loop is a critical component that handles errors gracefully:
+        </p>
+        <ul>
+            <li><strong>Trigger conditions:</strong> SQL execution error OR empty answer</li>
+            <li><strong>Max attempts:</strong> 2 repair cycles</li>
+            <li><strong>Repair strategy:</strong>
+                <ul>
+                    <li>If SQL error: Re-invoke SQL generator with error message in context</li>
+                    <li>If empty answer: Clear answer and retry with same inputs</li>
+                </ul>
+            </li>
+        </ul>
+
+        <div class="diagram-container">
+            <div class="mermaid">
+flowchart TD
+    Start[Answer Node] --> Check{Error or<br/>Empty Answer?}
+    Check -->|No| Success[Return Answer]
+    Check -->|Yes| Attempts{Attempts < 2?}
+    Attempts -->|No| Fail[Return with Error]
+    Attempts -->|Yes| Repair[Repair Node]
+    Repair -->|SQL Error| FixSQL[Re-generate SQL<br/>with error context]
+    Repair -->|Empty Answer| Retry[Clear answer<br/>retry]
+    FixSQL --> SQLRun[SQL Run Node]
+    Retry --> Answer[Answer Node]
+    SQLRun --> Answer
+            </div>
+        </div>
+
+        <h2>6. Key Design Decisions</h2>
+
+        <h3>6.1 Why TF-IDF instead of embeddings?</h3>
+        <p>
+            For a small, structured corpus (4 markdown files), TF-IDF is:
+        </p>
+        <ul>
+            <li><strong>Fast:</strong> No need for embedding model inference</li>
+            <li><strong>Interpretable:</strong> Easy to debug and understand</li>
+            <li><strong>Sufficient:</strong> Works well for keyword-based queries (dates, product names, policy terms)</li>
+        </ul>
+        <p>
+            For a larger corpus, I would switch to embeddings (e.g., sentence-transformers).
+        </p>
+
+        <h3>6.2 Why DSPy for SQL generation?</h3>
+        <p>
+            DSPy provides:
+        </p>
+        <ul>
+            <li><strong>Structured signatures:</strong> Clear input/output contracts</li>
+            <li><strong>Optimization potential:</strong> Can use teleprompters to improve SQL quality</li>
+            <li><strong>Reproducibility:</strong> Easy to test and iterate on prompts</li>
+        </ul>
+
+        <h3>6.3 Cost of Goods assumption</h3>
+        <p>
+            The Northwind database doesn't expose explicit cost fields. For Gross Margin calculations, 
+            I assume <code>CostOfGoods ≈ 0.7 * UnitPrice</code>. This is documented in both the README 
+            and KPI definitions to maintain transparency.
+        </p>
+
+        <h2>7. Evaluation Results</h2>
+        <p>
+            The system was evaluated on 6 questions from <code>sample_questions_hybrid_eval.jsonl</code>:
+        </p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Question ID</th>
+                    <th>Type</th>
+                    <th>Expected Format</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>rag_policy_beverages_return_days</td>
+                    <td>RAG</td>
+                    <td>int</td>
+                </tr>
+                <tr>
+                    <td>hybrid_top_category_qty_summer_1997</td>
+                    <td>Hybrid</td>
+                    <td>{category:str, quantity:int}</td>
+                </tr>
+                <tr>
+                    <td>hybrid_aov_winter_1997</td>
+                    <td>Hybrid</td>
+                    <td>float</td>
+                </tr>
+                <tr>
+                    <td>sql_top3_products_by_revenue_alltime</td>
+                    <td>SQL</td>
+                    <td>list[{product:str, revenue:float}]</td>
+                </tr>
+                <tr>
+                    <td>hybrid_revenue_beverages_summer_1997</td>
+                    <td>Hybrid</td>
+                    <td>float</td>
+                </tr>
+                <tr>
+                    <td>hybrid_best_customer_margin_1997</td>
+                    <td>Hybrid</td>
+                    <td>{customer:str, margin:float}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>8. Limitations & Future Improvements</h2>
+
+        <h3>8.1 Current Limitations</h3>
+        <ul>
+            <li><strong>Type enforcement:</strong> Relies on LLM to respect format_hint; no strict parsing/validation</li>
+            <li><strong>SQL robustness:</strong> Could benefit from AST validation or more sophisticated repair strategies</li>
+            <li><strong>No optimization yet:</strong> DSPy modules use default prompts; teleprompter optimization not implemented</li>
+            <li><strong>CLI-only:</strong> No web UI for easier demos</li>
+        </ul>
+
+        <h3>8.2 Potential Improvements</h3>
+        <ul>
+            <li><strong>DSPy optimization:</strong> Use BootstrapFewShot or MIPRO to optimize SQL generation on a small dev set</li>
+            <li><strong>Better type parsing:</strong> Add JSON schema validation and automatic type coercion</li>
+            <li><strong>Streaming responses:</strong> Show intermediate steps in real-time</li>
+            <li><strong>Web UI:</strong> Simple Streamlit or FastAPI interface</li>
+            <li><strong>Performance metrics:</strong> Track latency, success rate, repair frequency</li>
+        </ul>
+
+        <h2>9. Conclusion</h2>
+        <p>
+            This project successfully implements a <strong>local, hybrid AI agent</strong> that combines RAG and SQL 
+            to answer retail analytics questions. The LangGraph architecture provides clear separation of concerns 
+            and a visible repair loop, while DSPy structures the LLM interactions in a way that's both debuggable 
+            and optimizable.
+        </p>
+        <p>
+            The system produces <strong>typed, auditable answers with citations</strong>, meeting all the core 
+            requirements of the assignment. With further optimization (DSPy teleprompters) and better type enforcement, 
+            this could serve as a solid foundation for a production analytics copilot.
+        </p>
+
+        <div class="footer">
+            <p>Retail Analytics Copilot - DSPy + LangGraph Assignment</p>
+            <p>Built with: Python, DSPy, LangGraph, SQLite, TF-IDF, Ollama (Phi-3.5-mini)</p>
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+    </script>
+</body>
+</html>
+

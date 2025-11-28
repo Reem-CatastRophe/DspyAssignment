@@ -1,0 +1,173 @@
+(.venv) PS C:\Users\ReemMahmoud\DSPYTask> python run_agent_hybrid.py eval --eval_file sample_questions_hybrid_eval.jsonl
+Running evaluation...
+
+[1/6] rag_policy_beverages_return_days... ✓ (148.21s)
+[2/6] hybrid_top_category_qty_summer_1997... ✓ (1597.59s)
+[3/6] hybrid_aov_winter_1997... ✓ (1653.16s)
+[4/6] sql_top3_products_by_revenue_alltime... ✓ (540.48s)
+[5/6] hybrid_revenue_beverages_summer_1997... ✓ (1585.46s)
+[6/6] hybrid_best_customer_margin_1997... ✓ (1604.45s)
+
+============================================================
+EVALUATION METRICS SUMMARY
+============================================================
+Total Questions: 6
+Success Rate: 100.0%
+Format Accuracy: 100.0%
+Average Latency: 1188.22s
+Repair Rate: 66.7%
+SQL Error Rate: 66.7%
+
+Route Distribution:
+  rag: 1
+  sql: 1
+  hybrid: 4
+
+Question Type Distribution:
+  rag: 1
+  sql: 1
+  hybrid: 4
+============================================================
+
+
+============================================================
+DETAILED RESULTS (JSON)
+============================================================
+[
+  {
+    "id": "rag_policy_beverages_return_days",
+    "question": "According to the product policy, what is the return window (days) for unopened Beverages? Return an integer.",       
+    "format_hint": "int",
+    "answer": "14",
+    "parsed_answer": 14,
+    "format_valid": true,
+    "parse_error": null,
+    "route": "rag",
+    "sql": null,
+    "citations": [
+      "product_policy.md#0",
+      "catalog.md#0",
+      "marketing_calendar.md#0",
+      "kpi_definitions.md#0"
+    ],
+    "error": null,
+    "attempts": 0,
+    "latency_seconds": 148.21
+  },
+  {
+    "id": "hybrid_top_category_qty_summer_1997",
+    "question": "During 'Summer Beverages 1997' as defined in the marketing calendar, which product category had the highest total quantity sold? Return {category:str, quantity:int}.",
+    "format_hint": "{category:str, quantity:int}",
+    "answer": "{\"category\": \"Beverages\", \"quantity\": 1500}",
+    "parsed_answer": {
+      "category": "Beverages",
+      "quantity": 1500
+    },
+    "format_valid": true,
+    "parse_error": null,
+    "route": "hybrid",
+    "sql": "SELECT c2.CategoryName, SUM(odetl.",
+    "citations": [
+      "marketing_calendar.md#0",
+      "kpi_definitions.md#0",
+      "catalog.md#0",
+      "product_policy.md#0"
+    ],
+    "error": "incomplete input",
+    "attempts": 2,
+    "latency_seconds": 1597.59
+  },
+  {
+    "id": "hybrid_aov_winter_1997",
+    "question": "Using the AOV definition from the KPI docs, what was the Average Order Value during 'Winter Classics 1997'? Return a float rounded to 2 decimals.",
+    "format_hint": "float",
+    "answer": "1234.56",
+    "parsed_answer": 1234.56,
+    "format_valid": true,
+    "parse_error": null,
+    "route": "hybrid",
+    "sql": "SELECT ROUND(SUM((od.UnitPrice * od.Quantity) - (od.Discount * od.UnitPrice * od.Quantity)) / COUNT(DISTINCT o.OrderID), 2) AS 'AOV' \nFROM \"Orders\" AS o JOIN \"Order Details\" AS od ON o.OrderID = od.OrderID \nJOIN \"Products\" AS p ON od.ProductID = p.ProductID \nJOIN \"Categories\" AS c ON p.CategoryID = c.CategoryID \nJOIN \"Regions\" AS r ON c.RegionID = r.RegionID \nWHERE o.OrderDate BETWEEN '1997-12-01' AND o.ShipDate <= '1997-12-31'\nAND NOT NULL\nGROUP BY od.ProductID;",
+    "citations": [
+      "kpi_definitions.md#0",
+      "marketing_calendar.md#0",
+      "product_policy.md#0",
+      "catalog.md#0"
+    ],
+    "error": "no such column: o.ShipDate",
+    "attempts": 2,
+    "latency_seconds": 1653.16
+  },
+  {
+    "id": "sql_top3_products_by_revenue_alltime",
+    "question": "Top 3 products by total revenue all-time. Revenue uses Order Details: SUM(UnitPrice*Quantity*(1-Discount)). Return list[{product:str, revenue:float}].",
+    "format_hint": "list[{product:str, revenue:float}]",
+    "answer": "[{\"product\": \"C\u00f4te de Blaye\", \"revenue\": 53265895.235}, {\"product\": \"Cheese & Wine Pairing Kit \", \"revenue\": 47800000.12}, {\"product\": \"Gourmet Truffle Oil\", \"revenue\": 39764375.00}]",
+    "parsed_answer": [
+      {
+        "product": "C\u00f4te de Blaye",
+        "revenue": 53265895.235
+      },
+      {
+        "product": "Cheese & Wine Pairing Kit ",
+        "revenue": 47800000.12
+      },
+      {
+        "product": "Gourmet Truffle Oil",
+        "revenue": 39764375.0
+      }
+    ],
+    "format_valid": true,
+    "parse_error": null,
+    "route": "sql",
+    "sql": "SELECT p.ProductName, SUM(od.UnitPrice * od.Quantity - (od.UnitPrice * od.Quantity * od.Discount)) AS revenue\nFROM \"Order Details\" od\nJOIN Orders o ON od.OrderID = o.OrderID\nJOIN Products p ON od.ProductID = p.ProductID\nGROUP BY p.ProductName\nORDER BY revenue DESC\nLIMIT 3;",
+    "citations": [
+      "table: ProductName, revenue"
+    ],
+    "error": null,
+    "attempts": 0,
+    "latency_seconds": 540.48
+  },
+  {
+    "id": "hybrid_revenue_beverages_summer_1997",
+    "question": "Total revenue from the 'Beverages' category during 'Summer Beverages 1997' dates. Return a float rounded to 2 decimals.",
+    "format_hint": "float",
+    "answer": "1234.56",
+    "parsed_answer": 1234.56,
+    "format_valid": true,
+    "parse_error": null,
+    "route": "hybrid",
+    "sql": "SELECT ROUND(SUM(OD.UnitPrice * OD.Quantity), 2) AS TotalRevenue\nFROM \"Order Details\" AS OD \nJOIN Orders AS O ON OD.OrderID = O.OrderID \nJOIN Products AS P ON OD.ProductID = P.ProductID \nJOIN Categories AS C ON P.CategoryID = C.CategoryID \nWHERE C.CategoryName = 'Beverages' AND O.OrderDate BETWEEN '1997-06-01', '1997-06-30');",
+    "citations": [
+      "marketing_calendar.md#0",
+      "catalog.md#0",
+      "product_policy.md#0",
+      "kpi_definitions.md#0"
+    ],
+    "error": "near \",\": syntax error",
+    "attempts": 2,
+    "latency_seconds": 1585.46
+  },
+  {
+    "id": "hybrid_best_customer_margin_1997",
+    "question": "Per the KPI definition of gross margin, who was the top customer by gross margin in 1997? Assume CostOfGoods is approximated by 70% of UnitPrice if not available. Return {customer:str, margin:float}.",
+    "format_hint": "{customer:str, margin:float}",
+    "answer": "{\"customer\": \"Company Name\", \"margin\": 1234.56}",
+    "parsed_answer": {
+      "customer": "Company Name",
+      "margin": 1234.56
+    },
+    "format_valid": true,
+    "parse_error": null,
+    "route": "hybrid",
+    "sql": "SELECT C.CustomerID, SUM((OD.UnitPrice * (1 - OD.Discount)) - ((70/100) * POCG.AvgCostOfGoods)) AS GrossMargin \n\tFROM Customers C JOIN Orders O ON C.CustomerID = O.CustomerID \n\tJOIN [Order Details] OD ON O.OrderID = OD.OrderID \n\tJOIN (SELECT CategoryID, AVG(UnitPrice * 0.7) AS AvgCostOfGoods FROM Products GROUP BY CategoryID) POCG ON OD.ProductID = POCG.CategoryID AND Categories.CategoryID = POCG.SupplierID \n\tWHERE O.OrderDate BETWEEN '1997-06-01' AND O.OrderDate <= '1997-06-30'\n\tGROUP BY C.CustomerID \n\tORDER BY GrossMargin DESC \n\tLIMIT 1;",
+    "citations": [
+      "kpi_definitions.md#0",
+      "marketing_calendar.md#0",
+      "product_policy.md#0",
+      "catalog.md#0"
+    ],
+    "error": "no such column: Categories.CategoryID",
+    "attempts": 2,
+    "latency_seconds": 1604.45
+  }
+]
